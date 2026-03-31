@@ -1,0 +1,3 @@
+﻿lib/subscription.ts(278,21): error TS1127: Invalid character.
+lib/subscription.ts(278,22): error TS1136: Property assignment expected.
+lib/subscription.ts(335,2): error TS1160: Unterminated template literal.

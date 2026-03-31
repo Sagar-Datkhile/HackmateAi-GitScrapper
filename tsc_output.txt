@@ -1,0 +1,49 @@
+﻿lib/auth-context.tsx(15,8): error TS2307: Cannot find module 'firebase/auth' or its corresponding type declarations.
+lib/auth-context.tsx(16,65): error TS2307: Cannot find module 'firebase/firestore' or its corresponding type declarations.
+lib/auth-context.tsx(155,57): error TS7006: Parameter 'firebaseUser' implicitly has an 'any' type.
+lib/firebase.ts(3,58): error TS2307: Cannot find module 'firebase/app' or its corresponding type declarations.
+lib/firebase.ts(4,57): error TS2307: Cannot find module 'firebase/auth' or its corresponding type declarations.
+lib/firebase.ts(5,103): error TS2307: Cannot find module 'firebase/firestore' or its corresponding type declarations.
+lib/firestore.ts(17,8): error TS2307: Cannot find module 'firebase/firestore' or its corresponding type declarations.
+lib/firestore.ts(225,33): error TS7006: Parameter 'taskDoc' implicitly has an 'any' type.
+lib/firestore.ts(236,36): error TS7006: Parameter 'msgDoc' implicitly has an 'any' type.
+lib/firestore.ts(265,8): error TS7006: Parameter 'doc' implicitly has an 'any' type.
+lib/firestore.ts(276,8): error TS7006: Parameter 'error' implicitly has an 'any' type.
+lib/firestore.ts(404,8): error TS7006: Parameter 'snapshot' implicitly has an 'any' type.
+lib/firestore.ts(409,44): error TS7006: Parameter 'doc' implicitly has an 'any' type.
+lib/firestore.ts(419,8): error TS7006: Parameter 'error' implicitly has an 'any' type.
+lib/firestore.ts(455,8): error TS7006: Parameter 'snapshot' implicitly has an 'any' type.
+lib/firestore.ts(456,45): error TS7006: Parameter 'doc' implicitly has an 'any' type.
+lib/firestore.ts(467,8): error TS7006: Parameter 'error' implicitly has an 'any' type.
+lib/firestore.ts(535,10): error TS7006: Parameter 'snapshot' implicitly has an 'any' type.
+lib/firestore.ts(536,34): error TS7006: Parameter 'doc' implicitly has an 'any' type.
+lib/firestore.ts(541,10): error TS7006: Parameter 'error' implicitly has an 'any' type.
+lib/firestore.ts(583,8): error TS7006: Parameter 'snapshot' implicitly has an 'any' type.
+lib/firestore.ts(584,47): error TS7006: Parameter 'doc' implicitly has an 'any' type.
+lib/firestore.ts(592,26): error TS7006: Parameter 'a' implicitly has an 'any' type.
+lib/firestore.ts(592,29): error TS7006: Parameter 'b' implicitly has an 'any' type.
+lib/firestore.ts(595,8): error TS7006: Parameter 'error' implicitly has an 'any' type.
+lib/firestore.ts(671,30): error TS7006: Parameter 'doc' implicitly has an 'any' type.
+lib/firestore.ts(685,27): error TS7006: Parameter 'snapshot' implicitly has an 'any' type.
+lib/firestore.ts(686,43): error TS7006: Parameter 'doc' implicitly has an 'any' type.
+lib/firestore.ts(722,27): error TS7006: Parameter 'snapshot' implicitly has an 'any' type.
+lib/firestore.ts(723,44): error TS7006: Parameter 'doc' implicitly has an 'any' type.
+lib/firestore.ts(727,24): error TS7006: Parameter 'a' implicitly has an 'any' type.
+lib/firestore.ts(727,27): error TS7006: Parameter 'b' implicitly has an 'any' type.
+lib/firestore.ts(761,27): error TS7006: Parameter 'snapshot' implicitly has an 'any' type.
+lib/firestore.ts(762,47): error TS7006: Parameter 'doc' implicitly has an 'any' type.
+lib/firestore.ts(766,27): error TS7006: Parameter 'a' implicitly has an 'any' type.
+lib/firestore.ts(766,30): error TS7006: Parameter 'b' implicitly has an 'any' type.
+lib/firestore.ts(827,35): error TS7006: Parameter 'doc' implicitly has an 'any' type.
+lib/firestore.ts(885,35): error TS7006: Parameter 'doc' implicitly has an 'any' type.
+lib/services/project-service.ts(13,8): error TS2307: Cannot find module 'firebase/firestore' or its corresponding type declarations.
+lib/services/project-service.ts(71,47): error TS7006: Parameter 'doc' implicitly has an 'any' type.
+lib/services/project-service.ts(76,37): error TS7006: Parameter 'doc' implicitly has an 'any' type.
+lib/services/project-service.ts(94,53): error TS7006: Parameter 'doc' implicitly has an 'any' type.
+lib/services/project-service.ts(142,46): error TS7006: Parameter 'doc' implicitly has an 'any' type.
+lib/services/team-service.ts(15,8): error TS2307: Cannot find module 'firebase/firestore' or its corresponding type declarations.
+lib/services/team-service.ts(75,47): error TS7006: Parameter 'doc' implicitly has an 'any' type.
+lib/services/team-service.ts(80,28): error TS7006: Parameter 'doc' implicitly has an 'any' type.
+lib/services/team-service.ts(168,52): error TS7006: Parameter 'doc' implicitly has an 'any' type.
+lib/services/team-service.ts(196,52): error TS7006: Parameter 'doc' implicitly has an 'any' type.
+lib/subscription.ts(1,83): error TS2307: Cannot find module 'firebase/firestore' or its corresponding type declarations.

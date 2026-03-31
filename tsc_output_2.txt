@@ -1,0 +1,12 @@
+﻿components/organizer/create-hackathon-dialog.tsx(13,10): error TS2305: Module '"@/lib/firestore"' has no exported member 'createHackathon'.
+components/organizer/hackathon-management.tsx(11,10): error TS2305: Module '"@/lib/firestore"' has no exported member 'getOrganizerHackathons'.
+components/organizer/hackathon-management.tsx(11,34): error TS2305: Module '"@/lib/firestore"' has no exported member 'getHackathonTeams'.
+components/organizer/hackathon-management.tsx(11,53): error TS2305: Module '"@/lib/firestore"' has no exported member 'getHackathonStats'.
+lib/firebase.ts(3,58): error TS2307: Cannot find module 'firebase/app' or its corresponding type declarations.
+lib/firebase.ts(4,57): error TS2307: Cannot find module 'firebase/auth' or its corresponding type declarations.
+lib/firebase.ts(5,103): error TS2307: Cannot find module 'firebase/firestore' or its corresponding type declarations.
+lib/firestore.ts(155,35): error TS2339: Property 'created_at' does not exist on type '{} | { [key: string]: any; }'.
+  Property 'created_at' does not exist on type '{}'.
+lib/firestore.ts(155,69): error TS2339: Property 'created_at' does not exist on type '{} | { [key: string]: any; }'.
+  Property 'created_at' does not exist on type '{}'.
+lib/subscription.ts(1,83): error TS2307: Cannot find module 'firebase/firestore' or its corresponding type declarations.

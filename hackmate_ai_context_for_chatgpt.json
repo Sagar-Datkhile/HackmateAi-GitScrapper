@@ -1,0 +1,99 @@
+{
+  "project_name": "HackMate AI",
+  "tagline": "Advanced, high-performance collaboration platform designed to accelerate hackathon success.",
+  "overview": "HackMate AI is an AI-powered project management platform designed for students, hackathon teams, and event organizers. It combines lightweight project management with context-aware AI to remove execution chaos.",
+  "maintainers": [
+    "Lokesh Khairnar",
+    "Kanhaiya Bagul",
+    "Vishal Raut"
+  ],
+  "target_audience": [
+    {
+      "group": "Students (Private Projects)",
+      "description": "College assignments, personal/portfolio projects, small teams (2-4). Lightweight JIRA alternative with AI."
+    },
+    {
+      "group": "Hackathon Teams",
+      "description": "Time-bound teams (24-48h), competitive environment, high AI usage. AI-powered execution workspace."
+    },
+    {
+      "group": "Event Organizers",
+      "description": "Manage multiple teams, judges & sponsors involved. Visibility, judging & analytics platform."
+    },
+    {
+      "group": "Corporate Managers",
+      "description": "Innovation & productivity tracking, private company events. Innovation tracking tool."
+    }
+  ],
+  "tech_stack": {
+    "frontend": [
+      "Next.js 16 (App Router)",
+      "React 19",
+      "TypeScript 5",
+      "Tailwind CSS 4",
+      "ShadCN UI (Radix UI primitives)",
+      "@dnd-kit (Drag & Drop)"
+    ],
+    "backend_and_data": [
+      "Firebase Firestore 12 (NoSQL, Real-time sync)",
+      "Firebase Auth (Google & GitHub OAuth)"
+    ],
+    "ai_integration": [
+      "OpenRouter",
+      "Google Gemini Model"
+    ],
+    "other_tools": [
+      "React Query (State management)",
+      "Recharts (Analytics)",
+      "Stripe (Payments/Subscription)",
+      "Octokit/Rest (GitHub Analytics API)"
+    ]
+  },
+  "key_features": {
+    "authentication_and_user_management": [
+      "Google and GitHub OAuth Single Sign-on",
+      "Role-based Access Control (Team Lead, Member, Viewer)",
+      "Team Creation and Management with size limits and email/code invitations"
+    ],
+    "project_management": [
+      "Private, Hackathon, and Corporate project modes",
+      "Dashboard with active projects, deadlines, AI usage",
+      "Hackathon-specific: Event timeline, countdown timer, hackathon codes"
+    ],
+    "ai_powered_features": [
+      "AI Idea Analysis: Problem analysis, feature recommendation, tech stack suggestions, competitive analysis",
+      "AI Task Breakdown: Epic decomposition, effort estimation, dependency mapping, auto-regeneration",
+      "AI Mentor Chat: Context-aware conversational AI for technical guidance, debugging, code review"
+    ],
+    "task_tracking": [
+      "Automated Kanban Board (To Do, In Progress, Done)",
+      "Real-time Collaboration via Firebase snapshot listeners",
+      "Milestones, Mini-sprints, and Progress Analytics (burndown charts, velocity, individual tracking)"
+    ],
+    "export_and_demo": [
+      "PDF Summary Export using html2pdf.js",
+      "Presentation/Pitch Deck Generation (PPTX, PDF, web)",
+      "Public Demo Mode for judges with read-only interactive access"
+    ]
+  },
+  "user_flow": {
+    "1_onboarding": "Users authenticate via Firebase (Google/GitHub) and access the Dashboard to Create or Join a project.",
+    "2_project_initialization": "Idea Phase: Users input their idea -> AI generates Problem Statement, Target Users, Key Features, Tech Stack, and Risks.",
+    "3_task_management": "Execution Phase: Auto-generate actionable tasks from features -> Populate Kanban Board -> Status update via drag-and-drop.",
+    "4_collaboration": "Teams utilize AI Mentor Chat, Team Chat, Live Activity Feed, and shared resources for coordination.",
+    "5_management": "Users track milestones and hackathon countdown, then activate Demo Mode for presentation and judge evaluation."
+  },
+  "pricing_tiers": {
+    "Free Tier (Student Mode)": "1 Private Project, Basic Kanban (3 cols), Max 3 members, No AI or Export.",
+    "Student Pro": "Unlimited Private Projects, AI Idea Analysis (5/mo), AI Tasks (10/mo), Mentor Chat (100 msgs/mo), PDF Export.",
+    "Hackathon Team (Free)": "Join Hackathon Projects, 1 AI Analysis, Basic Task Board, Limited Mentor Chat (20 msgs).",
+    "Hackathon Team Pro": "Unlimited AI Mentor Chat, Task Auto-Regeneration, Advanced Demo Export, Public Judge Demo Mode.",
+    "Organizer/Manager Mode": "Create spaces, Invite teams, Dashboard Analytics, Custom Branding."
+  },
+  "performance_metrics": {
+    "lighthouse_score": "98/100 (Performance)",
+    "first_contentful_paint": "0.8s",
+    "time_to_interactive": "1.2s",
+    "bundle_size": "850KB (60% optimized)"
+  }
+}

@@ -7,6 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge"
 import { Progress } from "@/components/ui/progress"
 import { Rocket, Target, Users, Zap, CheckCircle2, Clock, AlertTriangle, ListTodo } from "lucide-react"
+import { GitScrapperIntegration } from "@/components/analytics/gitscrapper-integration"
 
 export default function DemoPage({ params }: { params: Promise<{ id: string }> }) {
   const { id: projectId } = use(params)
@@ -195,6 +196,21 @@ export default function DemoPage({ params }: { params: Promise<{ id: string }> }
                 </ul>
               </CardContent>
             </Card>
+          </div>
+        )}
+
+        {/* Verified Contribution Proof */}
+        {project.github_repo && (
+          <div className="mt-8">
+            <h2 className="text-2xl font-bold mb-6 flex items-center gap-2">
+              <CheckCircle2 className="h-6 w-6 text-green-500" />
+              Verified Contribution Section
+            </h2>
+            <GitScrapperIntegration 
+              projectId={projectId} 
+              defaultRepoUrl={project.github_repo} 
+              demoMode={true} 
+            />
           </div>
         )}
 

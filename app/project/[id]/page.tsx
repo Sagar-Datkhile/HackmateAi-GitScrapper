@@ -45,6 +45,7 @@ import { GitHubCollaboration } from "@/components/github-collaboration"
 import { ExportDialog } from "@/components/projects/export-dialog"
 import { InviteMembersDialog } from "@/components/teams/invite-members-dialog"
 import { AdvancedAnalytics } from "@/components/analytics/advanced-analytics"
+import { GitScrapperIntegration } from "@/components/analytics/gitscrapper-integration"
 import { InvitationManager } from "@/components/teams/invitation-manager"
 import { AIMentorChat } from "@/components/ai/ai-mentor-chat"
 import { JudgeFeedbackSystem } from "@/components/judging/judge-feedback-system"
@@ -2108,6 +2109,13 @@ export default function ProjectPage() {
               projectId={projectId} 
               initialRepoUrl={project.github_repo}
             />
+            <div className="mt-12">
+              <GitScrapperIntegration 
+                projectId={projectId} 
+                defaultRepoUrl={project.github_repo || ''} 
+                demoMode={false}
+              />
+            </div>
           </TabsContent>
 
           {/* Mentor Tab */}

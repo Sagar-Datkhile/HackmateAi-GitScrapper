@@ -1,25 +1,8 @@
-import { 
-  collection, 
-  doc, 
-  addDoc, 
-  updateDoc, 
-  deleteDoc, 
-  getDoc, 
-  getDocs, 
-  query, 
-  where, 
-  orderBy, 
-  serverTimestamp,
-  arrayUnion,
-  arrayRemove
-} from 'firebase/firestore';
-import { getFirebaseDb } from '../firebase';
+import { supabase } from '../supabase';
 import { Team, TeamMember, TeamRole, Invitation } from '../types';
 import { DEFAULT_TEAM_PERMISSIONS } from '../constants';
 
 export class TeamService {
-  private db = getFirebaseDb();
-
   async createTeam(data: {
     name: string;
     description?: string;
@@ -28,96 +11,83 @@ export class TeamService {
     projectId?: string;
     hackathonId?: string;
   }): Promise<string> {
-    if (!this.db) throw new Error('Database not initialized');
-
     const teamData = {
       ...data,
       members: [{
         userId: data.leadId,
         role: 'lead' as TeamRole,
-        joinedAt: new Date(),
+        joinedAt: new Date().toISOString(),
         permissions: DEFAULT_TEAM_PERMISSIONS.lead,
       }],
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
     };
 
-    const docRef = await addDoc(collection(this.db, 'teams'), teamData);
-    return docRef.id;
+    const { data: createdData, error } = await supabase.from('teams').insert(teamData).select().single();
+    if (error) throw error;
+    return createdData.id;
   }
 
   async getTeam(teamId: string): Promise<Team | null> {
-    if (!this.db) throw new Error('Database not initialized');
+    const { data: docSnap, error } = await supabase.from('teams').select('*').eq('id', teamId).single();
 
-    const docRef = doc(this.db, 'teams', teamId);
-    const docSnap = await getDoc(docRef);
-
-    if (docSnap.exists()) {
+    if (docSnap && !error) {
       return {
-        id: docSnap.id,
-        ...docSnap.data(),
-        createdAt: docSnap.data().createdAt?.toDate() || new Date(),
-        updatedAt: docSnap.data().updatedAt?.toDate() || new Date(),
+        ...docSnap,
+        createdAt: docSnap.createdAt ? new Date(docSnap.createdAt) : new Date(),
+        updatedAt: docSnap.updatedAt ? new Date(docSnap.updatedAt) : new Date(),
       } as Team;
     }
-
     return null;
   }
 
   async getUserTeams(userId: string): Promise<Team[]> {
-    if (!this.db) throw new Error('Database not initialized');
-
     try {
-      // Get all teams and filter on client side to avoid complex array queries
-      const allTeamsQuery = query(collection(this.db, 'teams'));
-      const teamsSnap = await getDocs(allTeamsQuery);
+      const { data: teamsSnap, error } = await supabase.from('teams').select('*');
+      if (error) throw error;
 
-      const userTeams = teamsSnap.docs.filter(doc => {
-        const team = doc.data() as Team;
+      const userTeams = (teamsSnap || []).filter(doc => {
+        const team = doc as Team;
         return team.members && team.members.some(member => member.userId === userId);
       });
 
       return userTeams.map(doc => ({
-        id: doc.id,
-        ...doc.data(),
-        createdAt: doc.data().createdAt?.toDate() || new Date(),
-        updatedAt: doc.data().updatedAt?.toDate() || new Date(),
+        ...doc,
+        createdAt: doc.createdAt ? new Date(doc.createdAt) : new Date(),
+        updatedAt: doc.updatedAt ? new Date(doc.updatedAt) : new Date(),
       })) as Team[];
     } catch (error) {
       console.error('Error fetching user teams:', error);
-      // Return empty array instead of throwing to prevent UI crashes
       return [];
     }
   }
 
   async addTeamMember(teamId: string, member: TeamMember): Promise<void> {
-    if (!this.db) throw new Error('Database not initialized');
+    const team = await this.getTeam(teamId);
+    if (!team) throw new Error('Team not found');
+    
+    // Convert member joinedAt to string for storage if needed, or structured JSON
+    const updatedMembers = [...(team.members || []), member];
 
-    const docRef = doc(this.db, 'teams', teamId);
-    await updateDoc(docRef, {
-      members: arrayUnion(member),
-      updatedAt: serverTimestamp(),
-    });
+    await supabase.from('teams').update({
+      members: updatedMembers,
+      updatedAt: new Date().toISOString()
+    }).eq('id', teamId);
   }
 
   async removeTeamMember(teamId: string, userId: string): Promise<void> {
-    if (!this.db) throw new Error('Database not initialized');
-
     const team = await this.getTeam(teamId);
     if (!team) throw new Error('Team not found');
 
     const updatedMembers = team.members.filter(member => member.userId !== userId);
 
-    const docRef = doc(this.db, 'teams', teamId);
-    await updateDoc(docRef, {
+    await supabase.from('teams').update({
       members: updatedMembers,
-      updatedAt: serverTimestamp(),
-    });
+      updatedAt: new Date().toISOString()
+    }).eq('id', teamId);
   }
 
   async updateTeamMemberRole(teamId: string, userId: string, role: TeamRole): Promise<void> {
-    if (!this.db) throw new Error('Database not initialized');
-
     const team = await this.getTeam(teamId);
     if (!team) throw new Error('Team not found');
 
@@ -127,11 +97,10 @@ export class TeamService {
         : member
     );
 
-    const docRef = doc(this.db, 'teams', teamId);
-    await updateDoc(docRef, {
+    await supabase.from('teams').update({
       members: updatedMembers,
-      updatedAt: serverTimestamp(),
-    });
+      updatedAt: new Date().toISOString()
+    }).eq('id', teamId);
   }
 
   async inviteToTeam(data: {
@@ -140,82 +109,64 @@ export class TeamService {
     invitedEmail: string;
     role: TeamRole;
   }): Promise<string> {
-    if (!this.db) throw new Error('Database not initialized');
-
     const invitationData = {
       ...data,
-      status: 'pending' as const,
-      expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days
-      createdAt: serverTimestamp(),
+      status: 'pending',
+      expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+      createdAt: new Date().toISOString(),
     };
 
-    const docRef = await addDoc(collection(this.db, 'invitations'), invitationData);
-    return docRef.id;
+    const { data: docSnap, error } = await supabase.from('invitations').insert(invitationData).select().single();
+    if (error) throw error;
+    return docSnap.id;
   }
 
   async getTeamInvitations(teamId: string): Promise<Invitation[]> {
-    if (!this.db) throw new Error('Database not initialized');
-
     try {
-      // Simple query without orderBy to avoid index requirement
-      const invitationsQuery = query(
-        collection(this.db, 'invitations'),
-        where('teamId', '==', teamId),
-        where('status', '==', 'pending')
-      );
-      const invitationsSnap = await getDocs(invitationsQuery);
+      const { data: invitationsSnap, error } = await supabase.from('invitations').select('*')
+        .eq('teamId', teamId)
+        .eq('status', 'pending');
+        
+      if (error) throw error;
 
-      const invitations = invitationsSnap.docs.map(doc => ({
-        id: doc.id,
-        ...doc.data(),
-        expiresAt: doc.data().expiresAt?.toDate() || new Date(),
-        createdAt: doc.data().createdAt?.toDate() || new Date(),
+      const invitations = (invitationsSnap || []).map(doc => ({
+        ...doc,
+        expiresAt: doc.expiresAt ? new Date(doc.expiresAt) : new Date(),
+        createdAt: doc.createdAt ? new Date(doc.createdAt) : new Date(),
       })) as Invitation[];
 
-      // Sort on client side to avoid index requirement
       return invitations.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
     } catch (error) {
       console.error('Error fetching team invitations:', error);
-      // Return empty array instead of throwing to prevent UI crashes
       return [];
     }
   }
 
   async getUserInvitations(userEmail: string): Promise<Invitation[]> {
-    if (!this.db) throw new Error('Database not initialized');
-
     try {
-      // Simple query without orderBy to avoid index requirement
-      const invitationsQuery = query(
-        collection(this.db, 'invitations'),
-        where('invitedEmail', '==', userEmail),
-        where('status', '==', 'pending')
-      );
-      const invitationsSnap = await getDocs(invitationsQuery);
+      const { data: invitationsSnap, error } = await supabase.from('invitations').select('*')
+        .eq('invitedEmail', userEmail)
+        .eq('status', 'pending');
+        
+      if (error) throw error;
 
-      const invitations = invitationsSnap.docs.map(doc => ({
-        id: doc.id,
-        ...doc.data(),
-        expiresAt: doc.data().expiresAt?.toDate() || new Date(),
-        createdAt: doc.data().createdAt?.toDate() || new Date(),
+      const invitations = (invitationsSnap || []).map(doc => ({
+        ...doc,
+        expiresAt: doc.expiresAt ? new Date(doc.expiresAt) : new Date(),
+        createdAt: doc.createdAt ? new Date(doc.createdAt) : new Date(),
       })) as Invitation[];
 
-      // Sort on client side to avoid index requirement
       return invitations.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
     } catch (error) {
       console.error('Error fetching user invitations:', error);
-      // Return empty array instead of throwing to prevent UI crashes
       return [];
     }
   }
 
   async acceptInvitation(invitationId: string, userId: string): Promise<void> {
-    if (!this.db) throw new Error('Database not initialized');
-
     const invitation = await this.getInvitation(invitationId);
     if (!invitation) throw new Error('Invitation not found');
 
-    // Add user to team
     const newMember: TeamMember = {
       userId,
       role: invitation.role,
@@ -225,63 +176,38 @@ export class TeamService {
 
     await this.addTeamMember(invitation.teamId, newMember);
 
-    // Update invitation status
-    const invitationRef = doc(this.db, 'invitations', invitationId);
-    await updateDoc(invitationRef, {
-      status: 'accepted',
-    });
+    await supabase.from('invitations').update({ status: 'accepted' }).eq('id', invitationId);
   }
 
   async declineInvitation(invitationId: string): Promise<void> {
-    if (!this.db) throw new Error('Database not initialized');
-
-    const invitationRef = doc(this.db, 'invitations', invitationId);
-    await updateDoc(invitationRef, {
-      status: 'declined',
-    });
+    await supabase.from('invitations').update({ status: 'declined' }).eq('id', invitationId);
   }
 
   private async getInvitation(invitationId: string): Promise<Invitation | null> {
-    if (!this.db) throw new Error('Database not initialized');
-
-    const docRef = doc(this.db, 'invitations', invitationId);
-    const docSnap = await getDoc(docRef);
-
-    if (docSnap.exists()) {
+    const { data: docSnap, error } = await supabase.from('invitations').select('*').eq('id', invitationId).single();
+    if (docSnap && !error) {
       return {
-        id: docSnap.id,
-        ...docSnap.data(),
-        expiresAt: docSnap.data().expiresAt?.toDate() || new Date(),
-        createdAt: docSnap.data().createdAt?.toDate() || new Date(),
+        ...docSnap,
+        expiresAt: docSnap.expiresAt ? new Date(docSnap.expiresAt) : new Date(),
+        createdAt: docSnap.createdAt ? new Date(docSnap.createdAt) : new Date(),
       } as Invitation;
     }
-
     return null;
   }
 
   async joinTeamByCode(joinCode: string, userId: string): Promise<string> {
-    if (!this.db) throw new Error('Database not initialized');
-
-    // For hackathon teams, we'll look for hackathons with this join code
-    const hackathonsQuery = query(
-      collection(this.db, 'hackathons'),
-      where('joinCode', '==', joinCode)
-    );
-    const hackathonsSnap = await getDocs(hackathonsQuery);
-
-    if (hackathonsSnap.empty) {
+    const { data: hackathonsSnap } = await supabase.from('hackathons').select('*').eq('joinCode', joinCode);
+    if (!hackathonsSnap || hackathonsSnap.length === 0) {
       throw new Error('Invalid join code');
     }
 
-    const hackathon = hackathonsSnap.docs[0];
-    const hackathonData = hackathon.data();
-
-    // Create a new team for this user in the hackathon
+    const hackathon = hackathonsSnap[0];
+    
     const teamId = await this.createTeam({
       name: `Team ${userId.slice(0, 6)}`,
-      description: `Team for ${hackathonData.name}`,
+      description: `Team for ${hackathon.name}`,
       leadId: userId,
-      maxSize: hackathonData.maxTeamSize || 6,
+      maxSize: hackathon.maxTeamSize || 6,
       hackathonId: hackathon.id,
     });
 

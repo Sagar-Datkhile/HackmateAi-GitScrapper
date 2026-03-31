@@ -106,10 +106,13 @@ export function CreateHackathonDialog({ children, onHackathonCreated }: CreateHa
         status: 'upcoming' as const,
       };
 
-      const newHackathon = await createHackathon(hackathonData);
+      const newHackathonId = await createHackathon(hackathonData);
       
       if (onHackathonCreated) {
-        onHackathonCreated(newHackathon);
+        onHackathonCreated({
+          ...hackathonData,
+          event_id: newHackathonId,
+        } as unknown as HackathonEvent);
       }
 
       // Reset form

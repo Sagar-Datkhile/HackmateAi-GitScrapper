@@ -1,22 +1,7 @@
-import { 
-  collection, 
-  doc, 
-  addDoc, 
-  updateDoc, 
-  deleteDoc, 
-  getDoc, 
-  getDocs, 
-  query, 
-  where, 
-  orderBy, 
-  serverTimestamp 
-} from 'firebase/firestore';
-import { getFirebaseDb } from '../firebase';
+import { supabase } from '../supabase';
 import { Project, Team, User, ProjectType } from '../types';
 
 export class ProjectService {
-  private db = getFirebaseDb();
-
   async createProject(data: {
     name: string;
     description: string;
@@ -28,32 +13,28 @@ export class ProjectService {
     hackathonId?: string;
     dueDate?: Date;
   }): Promise<string> {
-    if (!this.db) throw new Error('Database not initialized');
-
     const projectData = {
       ...data,
-      status: 'planning' as const,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
+      status: 'planning',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      dueDate: data.dueDate ? data.dueDate.toISOString() : undefined
     };
 
-    const docRef = await addDoc(collection(this.db, 'projects'), projectData);
-    return docRef.id;
+    const { data: createdData, error } = await supabase.from('projects').insert(projectData).select().single();
+    if (error) throw error;
+    return createdData.id;
   }
 
   async getProject(projectId: string): Promise<Project | null> {
-    if (!this.db) throw new Error('Database not initialized');
+    const { data: docSnap, error } = await supabase.from('projects').select('*').eq('id', projectId).single();
 
-    const docRef = doc(this.db, 'projects', projectId);
-    const docSnap = await getDoc(docRef);
-
-    if (docSnap.exists()) {
+    if (docSnap && !error) {
       return {
-        id: docSnap.id,
-        ...docSnap.data(),
-        createdAt: docSnap.data().createdAt?.toDate() || new Date(),
-        updatedAt: docSnap.data().updatedAt?.toDate() || new Date(),
-        dueDate: docSnap.data().dueDate?.toDate(),
+        ...docSnap,
+        createdAt: new Date(docSnap.createdAt),
+        updatedAt: new Date(docSnap.updatedAt),
+        dueDate: docSnap.dueDate ? new Date(docSnap.dueDate) : undefined,
       } as Project;
     }
 
@@ -61,15 +42,13 @@ export class ProjectService {
   }
 
   async getUserProjects(userId: string): Promise<Project[]> {
-    if (!this.db) throw new Error('Database not initialized');
-
     try {
-      // First get user's teams - use simple approach to avoid array query issues
-      const allTeamsQuery = query(collection(this.db, 'teams'));
-      const teamsSnap = await getDocs(allTeamsQuery);
+      // Find all teams this user is a member of
+      const { data: teamsData, error: teamsError } = await supabase.from('teams').select('*');
+      if (teamsError) throw teamsError;
       
-      const userTeams = teamsSnap.docs.filter(doc => {
-        const team = doc.data() as Team;
+      const userTeams = (teamsData || []).filter(doc => {
+        const team = doc as Team;
         return team.members && team.members.some(member => member.userId === userId);
       });
       
@@ -77,81 +56,50 @@ export class ProjectService {
 
       if (teamIds.length === 0) return [];
 
-      // Get projects for those teams (batch them to avoid 'in' query limits)
-      const projects: Project[] = [];
-      const batchSize = 10; // Firestore 'in' query limit
+      const { data: projectsData, error } = await supabase.from('projects').select('*').in('teamId', teamIds);
+      if (error) throw error;
 
-      for (let i = 0; i < teamIds.length; i += batchSize) {
-        const batch = teamIds.slice(i, i + batchSize);
-        
-        // Simple query without orderBy to avoid index requirement
-        const projectsQuery = query(
-          collection(this.db, 'projects'),
-          where('teamId', 'in', batch)
-        );
-        const projectsSnap = await getDocs(projectsQuery);
+      const projects = (projectsData || []).map(doc => ({
+        ...doc,
+        createdAt: doc.createdAt ? new Date(doc.createdAt) : new Date(),
+        updatedAt: doc.updatedAt ? new Date(doc.updatedAt) : new Date(),
+        dueDate: doc.dueDate ? new Date(doc.dueDate) : undefined,
+      })) as Project[];
 
-        const batchProjects = projectsSnap.docs.map(doc => ({
-          id: doc.id,
-          ...doc.data(),
-          createdAt: doc.data().createdAt?.toDate() || new Date(),
-          updatedAt: doc.data().updatedAt?.toDate() || new Date(),
-          dueDate: doc.data().dueDate?.toDate(),
-        })) as Project[];
-
-        projects.push(...batchProjects);
-      }
-
-      // Sort on client side to avoid index requirement
       return projects.sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime());
     } catch (error) {
       console.error('Error fetching user projects:', error);
-      // Return empty array instead of throwing to prevent UI crashes
       return [];
     }
   }
 
   async updateProject(projectId: string, updates: Partial<Project>): Promise<void> {
-    if (!this.db) throw new Error('Database not initialized');
-
-    const docRef = doc(this.db, 'projects', projectId);
-    await updateDoc(docRef, {
-      ...updates,
-      updatedAt: serverTimestamp(),
-    });
+    const cleanUpdates = { ...updates, updatedAt: new Date().toISOString() };
+    if (updates.dueDate) cleanUpdates.dueDate = updates.dueDate.toISOString() as any;
+    if (updates.createdAt) cleanUpdates.createdAt = updates.createdAt.toISOString() as any;
+    
+    await supabase.from('projects').update(cleanUpdates).eq('id', projectId);
   }
 
   async deleteProject(projectId: string): Promise<void> {
-    if (!this.db) throw new Error('Database not initialized');
-
-    const docRef = doc(this.db, 'projects', projectId);
-    await deleteDoc(docRef);
+    await supabase.from('projects').delete().eq('id', projectId);
   }
 
   async getHackathonProjects(hackathonId: string): Promise<Project[]> {
-    if (!this.db) throw new Error('Database not initialized');
-
     try {
-      // Simple query without orderBy to avoid index requirement
-      const projectsQuery = query(
-        collection(this.db, 'projects'),
-        where('hackathonId', '==', hackathonId)
-      );
-      const projectsSnap = await getDocs(projectsQuery);
+      const { data: projectsSnap, error } = await supabase.from('projects').select('*').eq('hackathonId', hackathonId);
+      if (error) throw error;
 
-      const projects = projectsSnap.docs.map(doc => ({
-        id: doc.id,
-        ...doc.data(),
-        createdAt: doc.data().createdAt?.toDate() || new Date(),
-        updatedAt: doc.data().updatedAt?.toDate() || new Date(),
-        dueDate: doc.data().dueDate?.toDate(),
+      const projects = (projectsSnap || []).map(doc => ({
+        ...doc,
+        createdAt: doc.createdAt ? new Date(doc.createdAt) : new Date(),
+        updatedAt: doc.updatedAt ? new Date(doc.updatedAt) : new Date(),
+        dueDate: doc.dueDate ? new Date(doc.dueDate) : undefined,
       })) as Project[];
 
-      // Sort on client side to avoid index requirement
       return projects.sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime());
     } catch (error) {
       console.error('Error fetching hackathon projects:', error);
-      // Return empty array instead of throwing to prevent UI crashes
       return [];
     }
   }

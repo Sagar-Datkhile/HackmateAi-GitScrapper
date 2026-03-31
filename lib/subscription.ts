@@ -1,5 +1,4 @@
-import { doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs } from "firebase/firestore"
-import { getFirebaseDb } from "./firebase"
+import { supabase } from "@/lib/supabase"
 
 export interface SubscriptionPlan {
   id: "free" | "pro" | "team" | "enterprise"
@@ -126,27 +125,19 @@ export const SUBSCRIPTION_PLANS: Record<SubscriptionPlan["id"], SubscriptionPlan
   },
 }
 
-function getDb() {
-  const db = getFirebaseDb()
-  if (!db) throw new Error("Database not available")
-  return db
-}
 
 // Get user's current subscription
 export async function getUserSubscription(userId: string): Promise<UserSubscription> {
   try {
-    const db = getDb()
-    const subscriptionDoc = await getDoc(doc(db, "subscriptions", userId))
-    
-    if (subscriptionDoc.exists()) {
-      const data = subscriptionDoc.data()
+    const { data, error } = await supabase.from("subscriptions").select("*").eq("user_id", userId).single();
+    if (data && !error) {
       return {
         ...data,
-        current_period_start: data.current_period_start?.toDate() || new Date(),
-        current_period_end: data.current_period_end?.toDate() || new Date(),
-        trial_end: data.trial_end?.toDate(),
-        created_at: data.created_at?.toDate() || new Date(),
-        updated_at: data.updated_at?.toDate() || new Date(),
+        current_period_start: new Date(data.current_period_start),
+        current_period_end: new Date(data.current_period_end),
+        trial_end: data.trial_end ? new Date(data.trial_end) : undefined,
+        created_at: new Date(data.created_at),
+        updated_at: new Date(data.updated_at),
       } as UserSubscription
     }
     
@@ -162,12 +153,16 @@ export async function getUserSubscription(userId: string): Promise<UserSubscript
       updated_at: new Date(),
     }
     
-    // Save the default subscription
-    await setDoc(doc(db, "subscriptions", userId), {
-      ...freeSubscription,
-      current_period_start: freeSubscription.current_period_start,
-      current_period_end: freeSubscription.current_period_end,
-    })
+    await supabase.from("subscriptions").insert({
+        subscription_id: freeSubscription.subscription_id,
+        user_id: freeSubscription.user_id,
+        plan: freeSubscription.plan,
+        status: freeSubscription.status,
+        current_period_start: freeSubscription.current_period_start.toISOString(),
+        current_period_end: freeSubscription.current_period_end.toISOString(),
+        created_at: freeSubscription.created_at.toISOString(),
+        updated_at: freeSubscription.updated_at.toISOString(),
+    });
     
     return freeSubscription
   } catch (error) {
@@ -191,25 +186,20 @@ export async function updateUserSubscription(
   userId: string,
   updates: Partial<UserSubscription>
 ): Promise<void> {
-  const db = getDb()
-  await updateDoc(doc(db, "subscriptions", userId), {
-    ...updates,
-    updated_at: new Date(),
-  })
+    await supabase.from("subscriptions").update(updates).eq("user_id", userId);
 }
 
 // Get current month's usage
 export async function getCurrentUsage(userId: string): Promise<UsageMetrics> {
   try {
-    const db = getDb()
     const currentMonth = new Date().toISOString().slice(0, 7) // YYYY-MM
-    const usageDoc = await getDoc(doc(db, "usage_metrics", `${userId}_${currentMonth}`))
+    const usageId = userId + "_" + currentMonth;
+    const { data, error } = await supabase.from("usage_metrics").select("*").eq("id", usageId).single();
     
-    if (usageDoc.exists()) {
-      const data = usageDoc.data()
+    if (data && !error) {
       return {
         ...data,
-        last_updated: data.last_updated?.toDate() || new Date(),
+        last_updated: new Date(data.last_updated),
       } as UsageMetrics
     }
     
@@ -244,9 +234,8 @@ export async function incrementUsage(
   amount: number = 1
 ): Promise<void> {
   try {
-    const db = getDb()
     const currentMonth = new Date().toISOString().slice(0, 7)
-    const usageId = `${userId}_${currentMonth}`
+    const usageId = userId + "_" + currentMonth;
     
     const currentUsage = await getCurrentUsage(userId)
     const updatedUsage = {
@@ -255,7 +244,16 @@ export async function incrementUsage(
       last_updated: new Date(),
     }
     
-    await setDoc(doc(db, "usage_metrics", usageId), updatedUsage)
+    await supabase.from("usage_metrics").upsert({
+        id: usageId,
+        user_id: updatedUsage.user_id,
+        month: updatedUsage.month,
+        ai_calls_used: updatedUsage.ai_calls_used,
+        projects_created: updatedUsage.projects_created,
+        team_members_added: updatedUsage.team_members_added,
+        storage_used_mb: updatedUsage.storage_used_mb,
+        last_updated: updatedUsage.last_updated.toISOString()
+    });
   } catch (error) {
     console.error("Error incrementing usage:", error)
   }

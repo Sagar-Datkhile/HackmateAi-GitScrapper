@@ -11,6 +11,7 @@ import { UserProfile } from '@/components/auth/user-profile';
 import { CreateProjectDialog } from '@/components/projects/create-project-dialog';
 import { JoinTeamDialog } from '@/components/teams/join-team-dialog';
 import { ProjectsList } from '@/components/projects/projects-list';
+import { GitScrapperModal } from '@/components/gitscrapper/git-scrapper-modal';
 import { USER_TYPE_DISPLAY_NAMES, TIER_DISPLAY_NAMES } from '@/lib/constants';
 import { 
   User, 
@@ -21,7 +22,8 @@ import {
   Zap,
   BarChart3,
   Calendar,
-  LogOut
+  LogOut,
+  Github,
 } from 'lucide-react';
 
 export function DashboardContent() {
@@ -29,6 +31,7 @@ export function DashboardContent() {
   const router = useRouter();
   const [showProfile, setShowProfile] = useState(false);
   const [refreshTrigger, setRefreshTrigger] = useState(0);
+  const [showGitScrapper, setShowGitScrapper] = useState(false);
 
   if (!user) return null;
 
@@ -86,6 +89,16 @@ export function DashboardContent() {
                     Join Team
                   </Button>
                 </JoinTeamDialog>
+              )
+            },
+            {
+              icon: <Github className="h-4 w-4" />,
+              label: 'Git Scrapper',
+              component: (
+                <Button variant="outline" className="h-20 flex-col gap-2 w-full" onClick={() => setShowGitScrapper(true)}>
+                  <Github className="h-4 w-4" />
+                  Git Scrapper
+                </Button>
               )
             },
           ],
@@ -208,6 +221,7 @@ export function DashboardContent() {
 
   return (
     <div className="min-h-screen bg-background">
+      <GitScrapperModal open={showGitScrapper} onOpenChange={setShowGitScrapper} />
       {/* Header */}
       <header className="border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
         <div className="container mx-auto px-4 py-4">
@@ -279,13 +293,13 @@ export function DashboardContent() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 {dashboardContent.quickActions.map((action, index) => (
-                  <div key={index}>
+                  <div key={index} className="w-full">
                     {action.component || (
                       <Button
                         variant="outline"
-                        className="h-20 flex-col gap-2"
+                        className="h-20 flex-col gap-2 w-full"
                         onClick={action.action}
                       >
                         {action.icon}
